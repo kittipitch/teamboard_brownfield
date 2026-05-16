@@ -1,0 +1,13 @@
+{
+  "name": "teamboard-brownfield",
+  "version": "0.7.3",
+  "description": "TeamBoard retro board — brownfield base for S7-S8 lab (Driessen variant)",
+  "main": "server.js",
+  "scripts": {
+    "start": "bun server.js",
+    "dev": "bun --hot server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  }
+}

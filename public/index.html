@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>TeamBoard — Sprint Retro</title>
+  <style>
+    body { font-family: -apple-system, system-ui, sans-serif; margin: 0; padding: 24px; background: #f5f5f7; }
+    h1 { margin: 0 0 4px; color: #1c3d7d; }
+    .subtitle { color: #666; margin-bottom: 24px; }
+    .board { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    .col { background: white; border-radius: 8px; padding: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .col h2 { margin: 0 0 12px; font-size: 16px; padding-bottom: 8px; border-bottom: 2px solid; }
+    .col.went_well h2 { color: #22c55e; border-color: #22c55e; }
+    .col.needs_work h2 { color: #ef4444; border-color: #ef4444; }
+    .col.action h2 { color: #3b82f6; border-color: #3b82f6; }
+    .card { background: #fafafa; padding: 10px 12px; border-radius: 6px; margin-bottom: 8px; border-left: 3px solid #ddd; }
+    .card .text { font-size: 14px; }
+    .card .meta { font-size: 11px; color: #888; margin-top: 4px; display: flex; justify-content: space-between; }
+    .vote-btn { background: none; border: none; cursor: pointer; color: #1c3d7d; font-size: 12px; }
+    .add { width: 100%; padding: 6px; margin-top: 8px; border: 1px dashed #aaa; background: white; border-radius: 4px; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <h1>TeamBoard</h1>
+  <p class="subtitle">Sprint 42 Retro — Team Driessen</p>
+  <div class="board">
+    <div class="col went_well">
+      <h2>What went well</h2>
+      <div id="col-went_well"></div>
+      <button class="add" data-col="went_well">+ Add card</button>
+    </div>
+    <div class="col needs_work">
+      <h2>What needs work</h2>
+      <div id="col-needs_work"></div>
+      <button class="add" data-col="needs_work">+ Add card</button>
+    </div>
+    <div class="col action">
+      <h2>Action items</h2>
+      <div id="col-action"></div>
+      <button class="add" data-col="action">+ Add card</button>
+    </div>
+  </div>
+
+  <script>
+    const BOARD_ID = 1;
+
+    async function loadCards() {
+      const res = await fetch(`/boards/${BOARD_ID}/cards`);
+      const cards = await res.json();
+      for (const col of ['went_well', 'needs_work', 'action']) {
+        document.getElementById(`col-${col}`).innerHTML = '';
+      }
+      for (const c of cards) {
+        const el = document.createElement('div');
+        el.className = 'card';
+        el.innerHTML = `
+          <div class="text"></div>
+          <div class="meta">
+            <span class="author"></span>
+            <button class="vote-btn">▲ <span class="votes"></span></button>
+          </div>`;
+        el.querySelector('.text').textContent = c.text;
+        el.querySelector('.author').textContent = c.author || 'anon';
+        el.querySelector('.votes').textContent = c.votes;
+        el.querySelector('.vote-btn').onclick = () => vote(c.id);
+        document.getElementById(`col-${c.column_name}`)?.appendChild(el);
+      }
+    }
+
+    async function vote(id) {
+      await fetch(`/cards/${id}/vote`, { method: 'POST' });
+      loadCards();
+    }
+
+    document.querySelectorAll('.add').forEach(btn => {
+      btn.onclick = async () => {
+        const text = prompt('Card text:');
+        if (!text) return;
+        const author = prompt('Your name:') || 'anonymous';
+        await fetch(`/boards/${BOARD_ID}/cards`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ column_name: btn.dataset.col, text, author })
+        });
+        loadCards();
+      };
+    });
+
+    loadCards();
+  </script>
+</body>
+</html>
